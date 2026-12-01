@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habla con Amandita - Inclusión LSM</title>
+<style>
+:root{--azul:#0e7c9c;--amarillo:#ffde7a;--fondo:#f2f7f8}
+body{font-family:'Segoe UI',Arial,sans-serif;margin:0;background:var(--fondo)}
+header{background:#0e7c9c;color:white;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.btn{border:0;padding:10px 18px;border-radius:10px;font-weight:bold;cursor:pointer}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:15px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.card{background:white;border-radius:15px;padding:15px;box-shadow:0 4px 10px rgba(0,0,0,.1)}
+.texto-gigante{background:#0d1b2a;color:white;border-radius:12px;padding:20px;min-height:120px;font-size:42px;font-weight:900}
+.input{width:100%;padding:12px;border-radius:8px;border:2px solid #ccc;font-size:16px;margin-top:10px}
+.frases{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.frase{padding:15px 5px;border-radius:12px;text-align:center;font-weight:bold;cursor:pointer}
+.alfabeto{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.letra{border:2px solid #ddd;border-radius:10px;padding:8px;text-align:center;background:#fafafa;cursor:pointer}
+canvas{border:2px dashed #ccc;border-radius:10px;width:100%}
+.fullscreen{display:none;position:fixed;inset:0;background:black;color:white;z-index:9999;justify-content:center;align-items:center;padding:20px;text-align:center}
+.fullscreen h2{font-size:15vw;margin:0}
+</style>
+</head>
+<body>
+<header>
+<div><h1>🤟 Habla con Amandita</h1><p>Comunicación inclusiva • LSM</p></div>
+<button class="btn" style="background:#08485c;color:white" onclick="abrirPantallaGrande()">⛶ Pantalla Grande</button>
+</header>
+
+<div class="main">
+<div>
+<div class="card">
+<h3>💬 Mensaje en Texto Grande</h3>
+<div id="pantalla" class="texto-gigante">Hola Amandita!</div>
+<input id="entrada" class="input" placeholder="Escribe aquí..." oninput="actualizarTexto(this.value)">
+<div style="margin-top:10px;display:flex;gap:10px">
+<button class="btn" style="background:#0e7c9c;color:white;flex:1" onclick="abrirPantallaGrande()">Mostrar en Grande</button>
+<button class="btn" style="background:#aaa;color:white" onclick="limpiar()">Limpiar</button>
+</div>
+</div>
+<div class="card" style="margin-top:15px">
+<h3>🎨 Pizarra de Dibujo</h3>
+<canvas id="pizarra" width="500" height="250"></canvas>
+<div style="display:flex;gap:10px;margin-top:8px">
+<input type="color" id="color" value="#000000">
+<input type="range" id="grosor" min="2" max="20" value="4">
+<button class="btn" onclick="limpiarPizarra()">Limpiar Pizarra</button>
+</div>
+</div>
+</div>
+
+<div>
+<div class="card">
+<h3>💬 Frases Rápidas</h3>
+<div class="frases" id="frases"></div>
+</div>
+<div class="card" style="margin-top:15px">
+<h3>🤟 Alfabeto LSM - A a Z</h3>
+<div class="alfabeto" id="alfabeto"></div>
+
+<div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+    <button class="btn" style="background:#ffde7a"
+    onclick="agregarEspacio()">Espacio</button>
+
+    <button class="btn" style="background:#ef9a9a"
+    onclick="borrarLetra()">Borrar letra</button>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+<div id="fullscreen" class="fullscreen" onclick="this.style.display='none'">
+<h2 id="fullText"></h2><p>(Toca para cerrar)</p>
+</div>
+
+<script>
+const listaFrases = [
+ {t:'Hola',c:'#b3e5fc',i:'👋'},{t:'Gracias',c:'#ffecb3',i:'🙏'},{t:'Ayuda',c:'#f8bbd0',i:'🆘'},
+ {t:'Baño',c:'#b2ebf2',i:'🚻'},{t:'Recreo',c:'#a5d6a7',i:'🏃'},{t:'Jugar',c:'#ffcc80',i:'🧩'},
+ {t:'Sí',c:'#a5d6a7',i:'✅'},{t:'No',c:'#ef9a9a',i:'❌'},{t:'¿Cómo estás?',c:'#d1c4e9',i:'😊'},
+ {t:'¿Quieres ser mi amiga?',c:'#ffe082',i:'🤝'},{t:'Vamos a clase',c:'#b0bec5',i:'📚'},
+ {t:'Atención por favor',c:'#ffab91',i:'👀'},
+];
+const contFrases=document.getElementById('frases');
+const contRespuestas = document.createElement('div');
+contRespuestas.style.cssText = `
+    background:#eaf7ff;
+    padding:20px;
+    margin:15px;
+    border-radius:15px;
+    display:none;
+`;
+
+contFrases.insertAdjacentElement('afterend', contRespuestas);
+listaFrases.forEach(f=>{
+ const d=document.createElement('div'); d.className='frase'; d.style.background=f.c;
+ d.innerHTML=`${f.i}<br>${f.t}`; d.onclick=()=>mostrarRespuestas(f.t); contFrases.appendChild(d);
+});
+const lsm=[{l:'A',s:'✊'},{l:'B',s:'🖐️'},{l:'C',s:'🤲'},{l:'D',s:'☝️'},{l:'E',s:'✊'},{l:'F',s:'👌'},{l:'G',s:'👉'},{l:'H',s:'👉👉'},{l:'I',s:'🤙'},{l:'J',s:'⤵️'},{l:'K',s:'✌️'},{l:'L',s:'🤟'},{l:'M',s:'🤘'},{l:'N',s:'🤘'},{l:'O',s:'👌'},{l:'P',s:'👇'},{l:'Q',s:'👇'},{l:'R',s:'🤞'},{l:'S',s:'✊'},{l:'T',s:'👊'},{l:'U',s:'✌️'},{l:'V',s:'✌️'},{l:'W',s:'🖖'},{l:'X',s:'🤏'},{l:'Y',s:'🤙'},{l:'Z',s:'✍️'}];
+const contAlf=document.getElementById('alfabeto');
+lsm.forEach(o=>{
+ const d=document.createElement('div'); d.className='letra';
+ d.innerHTML=`<span style="font-size:28px">${o.s}</span><b>${o.l}</b>`;
+ d.onclick=()=>agregarLetra(o.l); contAlf.appendChild(d);
+});
+const respuestasPorFrase = {
+    'Hola': [
+        '¡Hola! ¿Cómo estás?',
+        'Estoy muy bien, gracias.',
+        '¡Qué gusto verte!'
+    ],
+    'Gracias': [
+        'De nada.',
+        'Con mucho gusto.',
+        'No hay problema.'
+    ],
+    'Ayuda': [
+        'Claro, ¿qué necesitas?',
+        '¿En qué te ayudo?',
+        'Voy a ayudarte.'
+    ],
+    'Baño': [
+        'Sí, vamos al baño.',
+        'Necesito ir al baño.',
+        '¿Me acompañas?'
+    ],
+    'Recreo': [
+        '¡Vamos a jugar!',
+        '¿Quieres jugar conmigo?',
+        '¡Sí, vamos!'
+    ],
+    'Jugar': [
+        '¡Sí, quiero jugar!',
+        '¿A qué jugamos?',
+        '¡Vamos!'
+    ],
+    'Sí': [
+        '¡Qué bien!',
+        'Está bien.',
+        '¡Perfecto!'
+    ],
+    'No': [
+        'Está bien.',
+        'No hay problema.',
+        'Gracias por preguntar.'
+    ],
+    '¿Cómo estás?': [
+        'Estoy bien, gracias.',
+        'Estoy feliz.',
+        'Un poco cansada.'
+    ],
+    '¿Quieres ser mi amiga?': [
+        '¡Sí, claro!',
+    '¡Me encantaría!',
+    '¡Vamos a jugar!'
+    ],
+    'Vamos a clase': [
+        '¡Sí, vamos!',
+        'Espérame un momento.',
+        '¡Vamos juntos!'
+    ],
+    'Atención por favor': [
+        'Sí, te escucho.',
+        '¿Qué sucede?',
+        'Dime, por favor.'
+    ]
+};
+
+function mostrarRespuestas(frase) {
+    const opciones = respuestasPorFrase[frase] || [
+        'Sí.',
+        'No.',
+        'Necesito ayuda.'
+    ];
+
+    contRespuestas.innerHTML = '<h3>Posibles respuestas</h3>';
+    contRespuestas.style.display = 'block';
+
+    opciones.forEach(respuesta => {
+        const boton = document.createElement('button');
+        boton.textContent = respuesta;
+
+        boton.style.cssText = `
+            display:block;
+            width:100%;
+            padding:15px;
+            margin:8px 0;
+            border:0;
+            border-radius:12px;
+            background:#b3e5fc;
+            font-size:17px;
+            cursor:pointer;
+        `;
+
+boton.onclick = () => mostrarFrase(respuesta);
+contRespuestas.appendChild(boton);
+    });
+
+    contRespuestas.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+    });
+}
+function actualizarTexto(v) {
+    const pantalla = document.getElementById('pantalla');
+    pantalla.innerText = v;
+}
+function mostrarFrase(t){document.getElementById('pantalla').innerText=t;document.getElementById('entrada').value=t;abrirPantallaGrande(t);}
+function limpiar(){document.getElementById('entrada').value='';actualizarTexto('');}
+function abrirPantallaGrande(texto){
+ const t=texto||document.getElementById('pantalla').innerText;
+ document.getElementById('fullText').innerText=t;
+ document.getElementById('fullscreen').style.display='flex';
+ if(navigator.vibrate) navigator.vibrate(200);
+}
+function agregarLetra(letra) {
+    const entrada = document.getElementById('entrada');
+
+    entrada.value += letra;
+
+    actualizarTexto(entrada.value);
+}
+
+
+function agregarEspacio() {
+    const entrada = document.getElementById('entrada');
+    entrada.value += ' ';
+    actualizarTexto(entrada.value);
+}
+
+function borrarLetra() {
+    const entrada = document.getElementById('entrada');
+    entrada.value = entrada.value.slice(0, -1);
+    actualizarTexto(entrada.value);
+}
+const canvas = document.getElementById('pizarra');
+const ctx = canvas.getContext('2d');
+
+let dib = false;
+
+function pos(e) {
+    const r = canvas.getBoundingClientRect();
+
+    return {
+        x: (e.clientX - r.left) * (canvas.width / r.width),
+        y: (e.clientY - r.top) * (canvas.height / r.height)
+    };
+}
+
+function iniciarDibujo(e) {
+    dib = true;
+    canvas.setPointerCapture(e.pointerId);
+
+    const p = pos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+}
+
+function dibujar(e) {
+    if (!dib) return;
+
+    const p = pos(e);
+
+    ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = document.getElementById('color').value;
+    ctx.lineWidth = document.getElementById('grosor').value;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+}
+
+function terminarDibujo() {
+    dib = false;
+    ctx.beginPath();
+}
+
+canvas.style.touchAction = 'none';
+
+canvas.addEventListener('pointerdown', iniciarDibujo);
+canvas.addEventListener('pointermove', dibujar);
+canvas.addEventListener('pointerup', terminarDibujo);
+canvas.addEventListener('pointercancel', terminarDibujo);
+canvas.addEventListener('lostpointercapture', terminarDibujo);
+
+function limpiarPizarra() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+</script>
+</body>
+</html>
